@@ -16,7 +16,7 @@ def main():
         with open(".git/HEAD", "w") as f:
             f.write("ref: refs/heads/main\n")
         print("Initialized git directory")
-    if command == "cat-file":
+    elif command == "cat-file":
         with open(f".git/objects/{sys.argv[3][:2]}/{sys.argv[3][2:]}", mode='rb') as f:
            data = zlib.decompress(f.read())
         file_content = data.decode('utf-8')
@@ -35,7 +35,7 @@ def main():
             output_len += file_contents[idx]
             idx += 1
 
-        output = file_contents[idx:]
+        output = file_contents[idx + 1:]
 
         print(output, end='')
         # open file stream by hash

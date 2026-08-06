@@ -45,7 +45,8 @@ def main():
         git_folder = m.hexdigest()[:2]
         git_file = m.hexdigest()[2:]
 
-        file_path = Path(f'.git/objects/{git_folder}{git_file}')
+        file_path = Path(f'.git/objects/{git_folder}/{git_file}')
+        file_path.parent.mkdir(parents=True, exist_ok=True)
         with open(file_path, 'wb') as f:
             f.write(compressed)
     else:

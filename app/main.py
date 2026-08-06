@@ -1,6 +1,8 @@
 import sys
 import os
 import zlib
+import hashlib
+from pathlib import Path
 
 def main():
     # You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -24,6 +26,28 @@ def main():
         # open file stream by hash
         # uncompress file
         # connect to terminal file stream printf
+    elif command == 'hash-object':
+        # calc size of file contents
+        filesize = os.path.getsize(sys.argv[3])
+        # hash size null byte contents
+        m = hashlib.sha1()
+        blob_part = f'blob {filesize}'.encode('utf-8')
+
+        with open(sys.argv[3], mode='rb') as f:
+            m.update(blob_part)
+            m.update(b'\x00')
+            m.update(f.read())
+        print(m.hexdigest())
+
+        # zlib compress the contents
+        compressed = zlib.compress(m.digest())
+
+        git_folder = m.hexdigest()[:2]
+        git_file = m.hexdigest()[2:]
+
+        file_path = Path(f'.git/objects/{git_folder}{git_file}')
+        with open(file_path, 'wb') as f:
+            f.write(compressed)
     else:
         raise RuntimeError(f"Unknown command #{command}")
 

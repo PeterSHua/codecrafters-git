@@ -34,13 +34,13 @@ def main():
         blob_part = f'blob {filesize}'.encode('utf-8')
 
         with open(sys.argv[3], mode='rb') as f:
-            m.update(blob_part)
-            m.update(b'\x00')
-            m.update(f.read())
+            content = f.read()
+        store = blob_part + b'\x00' + content
+        m.update(store)
         print(m.hexdigest())
 
-        # zlib compress the contents
-        compressed = zlib.compress(m.digest())
+        # zlib compress the full object (header + content), not the hash
+        compressed = zlib.compress(store)
 
         git_folder = m.hexdigest()[:2]
         git_file = m.hexdigest()[2:]

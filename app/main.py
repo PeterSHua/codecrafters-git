@@ -49,6 +49,82 @@ def main():
         file_path.parent.mkdir(parents=True, exist_ok=True)
         with open(file_path, 'wb') as f:
             f.write(compressed)
+    elif command == 'ls-tree':
+        tree_sha_idx = 2
+        if sys.argv[2] == '--name-only':
+            tree_sha_idx = 3
+
+        tree_sha = sys.argv[tree_sha_idx]
+        git_folder = sys.argv[tree_sha_idx][:2]
+        git_file = sys.argv[tree_sha_idx][2:]
+        file_path = Path(f'.git/objects/{git_folder}/{git_file}')
+
+        with open(file_path, 'rb') as f:
+            decompressed = zlib.decompress(f.read())
+#               tree <size>\0
+#   <mode> <name>\0<20_byte_sha>
+#   <mode> <name>\0<20_byte_sha>
+        git_tree = decompressed.split(b'\x00')
+
+        header = git_tree[0]
+        git_tree_body = b'\x00'.join(git_tree[1:])
+
+        parse_section = 'mode'
+        mode = b""
+        file_name = b""
+        file_sha1 = b""
+        file_sha1_len = 0
+
+        git_tree_files = {}
+
+        for idx, _ in enumerate(git_tree_body):
+            byte = git_tree_body[idx:idx+1]
+            if parse_section == 'mode':
+                if byte == b' ':
+                    parse_section = 'name'
+                    continue
+                mode += byte
+                continue
+            elif parse_section == 'name':
+                if byte == b'\x00':
+                    parse_section = 'sha1'
+                    continue
+                file_name += byte
+            else:
+                file_sha1_len += 1
+                file_sha1 += byte
+                if file_sha1_len >= 20:
+                    git_tree_files[file_name.decode('utf-8')] = [mode.decode('utf-8'), file_sha1.hex()]
+                    mode = b""
+                    file_name = b""
+                    file_sha1 = b""
+                    file_sha1_len = 0
+                    parse_section = 'mode'
+
+        if sys.argv[2] == '--name-only':
+            for file_name, mode_sha1 in git_tree_files.items():
+                print(file_name)
+        else:
+            sorted_file_names = sorted(git_tree_files.keys())
+            for file_name in sorted_file_names:
+                mode_sha1 = git_tree_files[file_name]
+                mode = mode_sha1[0]
+
+                if len(mode) < 6:
+                    mode = '0' + mode
+
+                sha1 = mode_sha1[1]
+
+                path = Path(file_name)
+                blob_type = 'blob'
+                if path.is_dir():
+                    blob_type = 'tree'
+
+                print(f'{mode} {blob_type} {sha1}    {file_name}')
+
+
+
+
     else:
         raise RuntimeError(f"Unknown command #{command}")
 

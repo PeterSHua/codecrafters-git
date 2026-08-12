@@ -4,6 +4,90 @@ import zlib
 import hashlib
 from pathlib import Path
 
+
+def create_git_object(contents):
+    m = hashlib.sha1()
+    m.update(contents)
+
+    # zlib compress the full object (header + content), not the hash
+    compressed = zlib.compress(contents)
+
+    git_folder = m.hexdigest()[:2]
+    git_file = m.hexdigest()[2:]
+
+    file_path = Path(f'.git/objects/{git_folder}/{git_file}')
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(file_path, 'wb') as f:
+        f.write(compressed)
+
+    return m.hexdigest()
+
+def hash_object(file_name):
+    # calc size of file contents
+    filesize = os.path.getsize(file_name)
+    # hash size null byte contents
+    # m = hashlib.sha1()
+    blob_part = f'blob {filesize}'.encode('utf-8')
+
+    with open(file_name, mode='rb') as f:
+        content = f.read()
+    store = blob_part + b'\x00' + content
+    # m.update(store)
+
+    sha1 = create_git_object(store)
+    return sha1
+
+    # zlib compress the full object (header + content), not the hash
+    # compressed = zlib.compress(store)
+
+    # git_folder = m.hexdigest()[:2]
+    # git_file = m.hexdigest()[2:]
+
+    # file_path = Path(f'.git/objects/{git_folder}/{git_file}')
+    # file_path.parent.mkdir(parents=True, exist_ok=True)
+    # with open(file_path, 'wb') as f:
+    #     f.write(compressed)
+
+    # return m.hexdigest()
+
+def write_tree(dir):
+    for file_dir in dir.iterdir():
+        if '.git' in file_dir.parts:
+            continue
+
+        git_tree_lines = {}
+        file_mode = None
+        if file_dir.is_file():
+            sha1 = hash_object(file_dir)
+
+            if os.access(file_dir, os.X_OK):
+                file_mode = '100755'
+            else:
+                file_mode = '100644'
+
+            file_name = file_dir.name
+
+            line = file_mode + ' ' + file_name + '\x00' + sha1
+            git_tree_lines[file_name] = line
+
+        else:
+            sha1 = write_tree(file_dir)
+
+        git_tree_files_sorted = sorted(git_tree_lines.keys())
+
+        git_tree_contents = ''
+
+        for file_name in git_tree_files_sorted:
+            git_tree_contents += git_tree_lines[file_name]
+
+
+        header = 'tree ' + str(len(git_tree_contents)) + '\x00'
+        git_tree_contents = header + git_tree_contents
+
+        sha1 = create_git_object(git_tree_contents.encode('utf-8'))
+        return sha1
+
+
 def main():
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
@@ -27,28 +111,10 @@ def main():
         # uncompress file
         # connect to terminal file stream printf
     elif command == 'hash-object':
-        # calc size of file contents
-        filesize = os.path.getsize(sys.argv[3])
-        # hash size null byte contents
-        m = hashlib.sha1()
-        blob_part = f'blob {filesize}'.encode('utf-8')
+        file_name = sys.argv[3]
+        sha1 = hash_object(file_name)
+        print(sha1)
 
-        with open(sys.argv[3], mode='rb') as f:
-            content = f.read()
-        store = blob_part + b'\x00' + content
-        m.update(store)
-        print(m.hexdigest())
-
-        # zlib compress the full object (header + content), not the hash
-        compressed = zlib.compress(store)
-
-        git_folder = m.hexdigest()[:2]
-        git_file = m.hexdigest()[2:]
-
-        file_path = Path(f'.git/objects/{git_folder}/{git_file}')
-        file_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(file_path, 'wb') as f:
-            f.write(compressed)
     elif command == 'ls-tree':
         tree_sha_idx = 2
         if sys.argv[2] == '--name-only':
@@ -122,8 +188,16 @@ def main():
 
                 print(f'{mode} {blob_type} {sha1}    {file_name}')
 
+# Iterate over the files or directories in the working directory.
+# If the entry is a file, create a blob object and record its SHA-1 hash.
+# If the entry is a directory, recursively create a tree object and record its SHA-1 hash.
+# Sort all entries alphabetically by name.
+# Once you have all the entries and their SHA-1 hashes, write the tree object to the .git/objects directory.
+    elif command == 'write-tree':
+        dir = Path.cwd()
 
-
+        sha1 = write_tree(dir)
+        print(sha1)
 
     else:
         raise RuntimeError(f"Unknown command #{command}")

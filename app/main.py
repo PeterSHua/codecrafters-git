@@ -81,6 +81,7 @@ def write_tree(dir):
             git_tree_contents += git_tree_lines[file_name]
 
 
+        print('len of git_tree_contents', git_tree_contents)
         header = 'tree ' + str(len(git_tree_contents)) + '\x00'
         git_tree_contents = header + git_tree_contents
 

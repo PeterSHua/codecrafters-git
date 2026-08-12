@@ -51,11 +51,12 @@ def hash_object(file_name):
     # return m.hexdigest()
 
 def write_tree(dir):
+    git_tree_lines = {}
+
     for file_dir in dir.iterdir():
         if '.git' in file_dir.parts:
             continue
 
-        git_tree_lines = {}
         file_mode = None
         if file_dir.is_file():
             sha1 = hash_object(file_dir)
@@ -73,20 +74,20 @@ def write_tree(dir):
         else:
             sha1 = write_tree(file_dir)
 
-        git_tree_files_sorted = sorted(git_tree_lines.keys())
+    git_tree_files_sorted = sorted(git_tree_lines.keys())
 
-        git_tree_contents = ''
+    git_tree_contents = ''
 
-        for file_name in git_tree_files_sorted:
-            git_tree_contents += git_tree_lines[file_name]
+    for file_name in git_tree_files_sorted:
+        git_tree_contents += git_tree_lines[file_name]
 
 
-        print('len of git_tree_contents', git_tree_contents)
-        header = 'tree ' + str(len(git_tree_contents)) + '\x00'
-        git_tree_contents = header + git_tree_contents
+    # print('len of git_tree_contents', len(git_tree_contents))
+    header = 'tree ' + str(len(git_tree_contents)) + '\x00'
+    git_tree_contents = header + git_tree_contents
 
-        sha1 = create_git_object(git_tree_contents.encode('utf-8'))
-        return sha1
+    sha1 = create_git_object(git_tree_contents.encode('utf-8'))
+    return sha1
 
 
 def main():

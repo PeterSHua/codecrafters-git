@@ -68,25 +68,29 @@ def write_tree(dir):
 
             file_name = file_dir.name
 
-            line = file_mode + ' ' + file_name + '\x00' + sha1
+            line = (file_mode + ' ' + file_name + '\x00').encode('utf-8') + bytes.fromhex(sha1)
             git_tree_lines[file_name] = line
 
         else:
+            if not any(file_dir.iterdir()):
+                continue
+
             sha1 = write_tree(file_dir)
+            file_name = file_dir.name
+            line = ('40000' + ' ' + file_name + '\x00').encode('utf-8') + bytes.fromhex(sha1)
+            git_tree_lines[file_name] = line
 
     git_tree_files_sorted = sorted(git_tree_lines.keys())
 
-    git_tree_contents = ''
+    git_tree_contents = b''
 
     for file_name in git_tree_files_sorted:
         git_tree_contents += git_tree_lines[file_name]
 
-
-    print('len of git_tree_contents', len(git_tree_contents), git_tree_contents)
-    header = 'tree ' + str(len(git_tree_contents)) + '\x00'
+    header = ('tree ' + str(len(git_tree_contents)) + '\x00').encode('utf-8')
     git_tree_contents = header + git_tree_contents
 
-    sha1 = create_git_object(git_tree_contents.encode('utf-8'))
+    sha1 = create_git_object(git_tree_contents)
     return sha1
 
 

@@ -187,7 +187,7 @@ def main():
         payload += f'parent {parent}\n'
         payload += f'author Peter Hua <peter.s.hua@gmail.com> {int(time.time())} +0000\n'
         payload += f'committer Peter Hua <peter.s.hua@gmail.com> {int(time.time())} +0000\n\n'
-        payload += commit_message
+        payload += commit_message + '\n'
 
         commit_contents = payload.encode('utf-8')
 

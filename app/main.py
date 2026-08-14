@@ -182,13 +182,17 @@ def main():
         parent = sys.argv[4]
         commit_message = sys.argv[6]
 
-        payload = f'parent {parent}\n'
+
+        payload = 'tree ' + tree_sha + '\n'
+        payload += f'parent {parent}\n'
         payload += f'author Peter Hua <peter.s.hua@gmail.com> {int(time.time())} +0000\n'
         payload += f'committer Peter Hua <peter.s.hua@gmail.com> {int(time.time())} +0000\n\n'
         payload += commit_message
 
         commit_contents = payload.encode('utf-8')
-        header = (f'commit {str(len(commit_contents))}' + '\x00' + 'tree ' + tree_sha).encode('utf-8')
+
+
+        header = (f'commit {str(len(commit_contents))}' + '\x00').encode('utf-8')
         commit_contents = header + commit_contents
 
         sha1 = create_git_object(commit_contents)
